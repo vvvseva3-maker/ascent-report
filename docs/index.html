@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCENT Report</title>
+<meta name="description" content="Report a bug or suggest an idea for ASCENT.">
+<style>
+:root{--bg:#0f141b;--card:#18202b;--line:#2a3544;--tx:#e8edf3;--mut:#93a1b3;--acc:#f0b429;--ok:#3fb27f;--err:#e5534b}
+@media (prefers-color-scheme:light){:root{--bg:#eef2f6;--card:#fff;--line:#d3dbe5;--tx:#16202b;--mut:#5b6b7e;--acc:#b97a00}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:8px 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.lang{float:right;display:flex;gap:6px}
+.lang button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:4px 10px;cursor:pointer}
+.lang button[aria-pressed=true]{color:var(--tx);border-color:var(--acc)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tabs button{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px;cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+label small{font-weight:400;color:var(--mut)}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.row{grid-template-columns:1fr}}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+button.send{background:var(--acc);color:#111;border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;cursor:pointer}
+button.send:disabled{opacity:.5;cursor:default}
+.msg{padding:12px;border-radius:10px;display:none}
+.msg.ok{display:block;background:color-mix(in srgb,var(--ok) 18%,transparent);border:1px solid var(--ok)}
+.msg.err{display:block;background:color-mix(in srgb,var(--err) 18%,transparent);border:1px solid var(--err)}
+.note{color:var(--mut);font-size:13px;margin-top:16px}
+.bugonly[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<div class="lang"><button data-l="en" aria-pressed="true">EN</button><button data-l="ru" aria-pressed="false">RU</button></div>
+<h1>ASCENT Report</h1>
+<p class="sub" data-t="sub"></p>
+<div class="tabs">
+  <button type="button" data-type="bug" aria-pressed="true" data-t="tbug"></button>
+  <button type="button" data-type="idea" aria-pressed="false" data-t="tidea"></button>
+</div>
+<form id="f" novalidate>
+  <label><span data-t="what"></span><small data-t="whatH"></small><textarea id="what" maxlength="1500" required></textarea></label>
+  <label class="bugonly"><span data-t="steps"></span><small data-t="stepsH"></small><textarea id="steps" maxlength="1500"></textarea></label>
+  <div class="row">
+    <label><span data-t="mountain"></span><input id="mountain" maxlength="120" placeholder="Mont Blanc, Goûter"></label>
+    <label><span data-t="where"></span><input id="where" maxlength="120" data-p="whereP"></label>
+  </div>
+  <div class="row">
+    <label><span data-t="device"></span>
+      <select id="device"><option value="pc">PC</option><option value="phone">Phone</option><option value="tablet">Tablet</option><option value="console">Console</option><option value="other">Other</option></select></label>
+    <label><span data-t="mode"></span>
+      <select id="mode"><option value="solo" data-t="solo"></option><option value="party" data-t="party"></option></select></label>
+  </div>
+  <label><span data-t="contact"></span><small data-t="contactH"></small><input id="contact" maxlength="80"></label>
+  <div class="hp" aria-hidden="true"><label>Website<input id="hp" tabindex="-1" autocomplete="off"></label></div>
+  <button class="send" id="send" type="submit" data-t="send"></button>
+  <div class="msg" id="msg" role="status"></div>
+</form>
+<p class="note" data-t="note"></p>
+</main>
+<script src="config.js"></script>
+<script>
+const T={
+en:{sub:"Found a bug or have an idea? Tell us here. No account needed.",tbug:"🐞 Bug",tidea:"💡 Idea",
+ what:"What happened?",whatH:"Say what you saw and what you expected.",steps:"How to repeat it",stepsH:"1. … 2. … 3. …",
+ mountain:"Mountain / route",where:"Where exactly",whereP:"camp, hut, tent, altitude",device:"Device",mode:"Playing",solo:"Solo",party:"In a party",
+ contact:"Contact (optional)",contactH:"Discord name or email, only if you want an answer.",send:"Send",
+ ideaWhat:"Your idea",ideaH:"What should we add or change, and why?",
+ sending:"Sending…",ok:"Thank you! Your report was received (#%).",
+ e_too_short:"Please write a little more (at least 10 characters).",e_too_fast:"Please take a moment to describe it, then send again.",
+ e_rate_limited:"Too many reports from your network. Try again later.",e_busy:"We got many reports today. Please try again tomorrow.",
+ e_net:"Could not send. Check your connection and try again.",e_off:"The report form is not switched on yet.",
+ note:"We read every report. Do not write passwords or private data."},
+ru:{sub:"Нашёл баг или есть идея? Напиши здесь. Аккаунт не нужен.",tbug:"🐞 Баг",tidea:"💡 Идея",
+ what:"Что случилось?",whatH:"Что ты увидел и что ожидал.",steps:"Как повторить",stepsH:"1. … 2. … 3. …",
+ mountain:"Гора / маршрут",where:"Где именно",whereP:"лагерь, хижина, палатка, высота",device:"Устройство",mode:"Игра",solo:"Один",party:"В группе",
+ contact:"Контакт (по желанию)",contactH:"Имя в Discord или почта, только если хочешь ответ.",send:"Отправить",
+ ideaWhat:"Твоя идея",ideaH:"Что добавить или изменить и зачем?",
+ sending:"Отправляю…",ok:"Спасибо! Сообщение получено (№%).",
+ e_too_short:"Напиши чуть подробнее (минимум 10 символов).",e_too_fast:"Опиши чуть подробнее и отправь ещё раз.",
+ e_rate_limited:"С твоей сети слишком много сообщений. Попробуй позже.",e_busy:"Сегодня пришло много сообщений. Попробуй завтра.",
+ e_net:"Не удалось отправить. Проверь связь и попробуй ещё раз.",e_off:"Форма ещё не включена.",
+ note:"Мы читаем всё. Не пиши пароли и личные данные."}};
+let lang=(navigator.language||"en").toLowerCase().startsWith("ru")?"ru":"en", type="bug", t0=Date.now();
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+function render(){
+  const d=T[lang]; document.documentElement.lang=lang;
+  all("[data-t]").forEach(e=>{e.textContent=d[e.dataset.t]});
+  all("[data-p]").forEach(e=>{e.placeholder=d[e.dataset.p]});
+  all(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lang));
+  all(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.type===type));
+  $(".bugonly").hidden=type!=="bug";
+  const w=$("label span[data-t=what]"), h=$("label small[data-t=whatH]");
+  if(type==="idea"){w.textContent=d.ideaWhat;h.textContent=d.ideaH}
+}
+all(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;render()});
+all(".tabs button").forEach(b=>b.onclick=()=>{type=b.dataset.type;render()});
+function show(cls,text){const m=$("#msg");m.className="msg "+cls;m.textContent=text}
+$("#f").addEventListener("submit",async e=>{
+  e.preventDefault(); const d=T[lang], url=(window.ASCENT_REPORT||{}).endpoint;
+  if(!url) return show("err",d.e_off);
+  const what=$("#what").value.trim(); if(what.length<10) return show("err",d.e_too_short);
+  const btn=$("#send"); btn.disabled=true; show("ok",d.sending);
+  const body={type,what,steps:$("#steps").value,mountain:$("#mountain").value,where:$("#where").value,
+    device:$("#device").value,mode:$("#mode").value,contact:$("#contact").value,lang,hp:$("#hp").value,t:Date.now()-t0};
+  try{
+    const r=await fetch(url.replace(/\/$/,"")+"/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok){show("ok",d.ok.replace("%",j.id||"")); $("#f").reset(); t0=Date.now()}
+    else show("err",d["e_"+j.error]||d.e_net);
+  }catch{show("err",d.e_net)}
+  btn.disabled=false;
+});
+render();
+</script>
+</body>
+</html>
