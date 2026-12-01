@@ -8,3 +8,7 @@ ALLOWED_ORIGINS = "https://vvvseva3-maker.github.io"
 
 # The KV namespace for rate limits is created by deploy.sh, which fills in the id.
 # GH_TOKEN is a secret: set it with `wrangler secret put GH_TOKEN` (never in this file).
+
+[[kv_namespaces]]
+binding = "RL"
+id = "0ced71dd66d9429b83c3635be7fe7223"
